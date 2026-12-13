@@ -68,6 +68,9 @@ struct ProjectsScreenView: View {
                                     },
                                     onToggleArchive: {
                                         toggleArchive(project);
+                                    },
+                                    onToggleFavorite: {
+                                        toggleFavorite(project);
                                     }
                                 );
                             }
@@ -231,6 +234,12 @@ struct ProjectsScreenView: View {
     
     // MARK: - Actions
     
+    /// Adds a project to the favourites, or takes it out again.
+    private func toggleFavorite(_ project: Project) {
+        project.isFavorite.toggle();
+        try? modelContext.save();
+    }
+    
     /// Archives a project — but not while one of its timers is still running.
     private func toggleArchive(_ project: Project) {
         if project.isArchived {
@@ -269,6 +278,7 @@ struct ProjectRow: View {
     let onEdit: () -> Void;
     let onDelete: () -> Void;
     let onToggleArchive: () -> Void;
+    let onToggleFavorite: () -> Void;
     
     var body: some View {
         HStack(spacing: 10) {
@@ -285,6 +295,14 @@ struct ProjectRow: View {
                 .fill(project.swiftUIColor)
                 .frame(width: 10, height: 22)
                 .opacity(project.isArchived ? 0.35 : 1);
+            
+            Button(action: onToggleFavorite) {
+                Image(systemName: project.isFavorite ? "star.fill" : "star")
+                    .foregroundStyle(project.isFavorite ? Color.accentColor : Color.secondary);
+            }
+            .buttonStyle(.borderless)
+            .fixedSize()
+            .help(project.isFavorite ? "Remove from favorites" : "Add to favorites");
             
             Button(action: onEdit) {
                 VStack(alignment: .leading, spacing: 2) {
@@ -319,6 +337,7 @@ struct ProjectRow: View {
             Menu {
                 Button("Edit Project", action: onEdit);
                 Divider();
+                Button(project.isFavorite ? "Remove from Favorites" : "Add to Favorites", action: onToggleFavorite);
                 Button(project.isArchived ? "Unarchive Project" : "Archive Project", action: onToggleArchive);
                 Button("Delete Project", role: .destructive, action: onDelete);
             } label: {
