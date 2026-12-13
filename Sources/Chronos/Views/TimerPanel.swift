@@ -3,6 +3,7 @@ import SwiftData;
 
 struct TimerPanel: View {
     @Environment(AppState.self) private var appState;
+    @Environment(\.modelContext) private var modelContext;
     @Query(sort: \Project.name) private var projects: [Project];
     @Query(sort: \Client.name) private var clients: [Client];
     @Query(sort: \TimeEntry.startTime, order: .reverse) private var allEntries: [TimeEntry];
@@ -29,6 +30,27 @@ struct TimerPanel: View {
             return active;
         }
         return active.filter { $0.clientId == clientId };
+    }
+    
+    /// The favourite projects and the rest, both limited to the selected client.
+    private var projectGroups: (favorites: [Project], others: [Project]) {
+        return ProjectOrdering.favoritesFirst(availableProjects);
+    }
+    
+    private var favoriteProjects: [Project] {
+        return projectGroups.favorites;
+    }
+    
+    private var otherProjects: [Project] {
+        return projectGroups.others;
+    }
+    
+    /// The project that is currently picked.
+    private var selectedProject: Project? {
+        guard let projectId = selectedProjectId else {
+            return nil;
+        }
+        return projects.first(where: { $0.id == projectId });
     }
     
     /// The rate that applies to the selected project.
@@ -113,13 +135,32 @@ struct TimerPanel: View {
                 
                 Picker("Project", selection: $selectedProjectId) {
                     Text("No Project").tag(Optional<UUID>.none);
-                    ForEach(availableProjects) { project in
-                        Text(project.name).tag(Optional(project.id));
+                    if !favoriteProjects.isEmpty {
+                        Section("Favorites") {
+                            ForEach(favoriteProjects) { project in
+                                Label(project.name, systemImage: "star.fill").tag(Optional(project.id));
+                            }
+                        }
+                    }
+                    Section("All Projects") {
+                        ForEach(otherProjects) { project in
+                            Text(project.name).tag(Optional(project.id));
+                        }
                     }
                 }
                 .labelsHidden()
                 .frame(maxWidth: 180)
                 .disabled(timer.isRunning);
+                
+                Button {
+                    toggleFavorite();
+                } label: {
+                    Image(systemName: selectedProject?.isFavorite == true ? "star.fill" : "star");
+                }
+                .buttonStyle(.borderless)
+                .fixedSize()
+                .disabled(selectedProject == nil)
+                .help(selectedProject?.isFavorite == true ? "Remove from favorites" : "Add to favorites");
                 
                 TagInputView(tags: $tags, corpus: tagCorpus)
                     .frame(maxWidth: .infinity)
@@ -139,6 +180,17 @@ struct TimerPanel: View {
                     .frame(maxWidth: .infinity, alignment: .leading);
             }
         }
+    }
+    
+    // MARK: - Actions
+    
+    /// Adds the picked project to the favourites, or takes it out again.
+    private func toggleFavorite() {
+        guard let project = selectedProject else {
+            return;
+        }
+        project.isFavorite.toggle();
+        try? modelContext.save();
     }
     
     private var controls: some View {

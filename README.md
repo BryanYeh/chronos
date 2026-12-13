@@ -39,6 +39,8 @@ access of any kind.
 - `⌘⇧Space` toggles the timer while the window is focused
 - A project must be selected before tracking starts; picking a project switches to the
   client that owns it
+- Favorite projects are listed first in the project picker, and a star next to the
+  picker favorites the project that is selected
 
 **Time entries**
 - Manual entry for past work, with start/end times, duration presets and a notes field
@@ -49,6 +51,7 @@ access of any kind.
 **Clients, projects and tags**
 - Clients carry a default hourly rate and a full postal address
 - Projects belong to exactly one client, have a colour, a rate and can be archived
+- Projects can be starred as favorites, from the project row or its action menu
 - Tags are plain strings on each entry, entered through a chip field with autocomplete
   and a popover of recently used tags; clicking a tag filters the list
 - Archived projects are hidden from the pickers but keep all their history
