@@ -66,7 +66,7 @@ access of any kind.
 - Invoice history, with the option to delete an invoice and release its entries
 
 **Settings**
-- Your own details (name, company, address) which appear on the invoices you issue
+- Your own details (name, company, full postal address) which appear on the invoices you issue
 - Database location, with migration to another folder and the ability to move it back
 - Manage tags, and reset the database to start clean
 

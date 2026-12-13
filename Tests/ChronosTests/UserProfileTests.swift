@@ -72,4 +72,44 @@ final class UserProfileTests: XCTestCase {
         
         XCTAssertEqual(profile.sender.name, "Jordan Ellis", "The invoice should use the saved details");
     }
+    
+    @MainActor
+    func testCityIsSavedAndLoaded() throws {
+        let profile = UserProfile(defaults: defaults);
+        
+        profile.city = "San Francisco";
+        profile.save();
+        
+        XCTAssertEqual(defaults.string(forKey: "profileCity"), "San Francisco");
+        
+        let reloaded = UserProfile(defaults: defaults);
+        XCTAssertEqual(reloaded.city, "San Francisco");
+        XCTAssertFalse(reloaded.hasUnsavedChanges);
+    }
+    
+    @MainActor
+    func testSenderPutsTheCityOnItsOwnLine() throws {
+        let profile = UserProfile(defaults: defaults);
+        profile.firstName = "Jordan";
+        profile.lastName = "Ellis";
+        profile.company = "Ellis Design Studio";
+        profile.address = "42 Kingsway";
+        profile.city = "San Francisco";
+        profile.state = "CA";
+        profile.zip = "95014";
+        profile.save();
+        
+        XCTAssertEqual(profile.sender.lines, ["Jordan Ellis", "Ellis Design Studio", "42 Kingsway", "San Francisco, CA 95014"]);
+    }
+    
+    @MainActor
+    func testLocalityHoldsTheCityStateAndZip() throws {
+        defaults.set("San Francisco", forKey: "profileCity");
+        defaults.set("CA", forKey: "profileState");
+        defaults.set("95014", forKey: "profileZip");
+        
+        let profile = UserProfile(defaults: defaults);
+        
+        XCTAssertEqual(profile.locality, "San Francisco, CA 95014");
+    }
 }

@@ -55,19 +55,22 @@ struct SettingsScreenView: View {
                 }
                 
                 labelled("Address") {
-                    TextField("Street address", text: $profile.address)
-                        .textFieldStyle(.roundedBorder);
-                }
-                
-                HStack(alignment: .top, spacing: 12) {
-                    labelled("State") {
-                        TextField("State", text: $profile.state)
+                    VStack(alignment: .leading, spacing: 8) {
+                        TextField("Street address", text: $profile.address)
                             .textFieldStyle(.roundedBorder);
-                    }
-                    
-                    labelled("ZIP") {
-                        TextField("ZIP", text: $profile.zip)
-                            .textFieldStyle(.roundedBorder);
+                        
+                        HStack(alignment: .top, spacing: 8) {
+                            TextField("City", text: $profile.city)
+                                .textFieldStyle(.roundedBorder);
+                            
+                            TextField("State", text: $profile.state)
+                                .textFieldStyle(.roundedBorder)
+                                .frame(width: 80);
+                            
+                            TextField("ZIP", text: $profile.zip)
+                                .textFieldStyle(.roundedBorder)
+                                .frame(width: 90);
+                        }
                     }
                 }
                 
