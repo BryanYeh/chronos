@@ -4,18 +4,26 @@ import AppKit;
 
 struct SettingsScreenView: View {
     @Environment(AppState.self) private var appState;
+    @Environment(\.modelContext) private var modelContext;
     @Query(sort: \TimeEntry.startTime, order: .reverse) private var entries: [TimeEntry];
     @Query(sort: \Client.name) private var clients: [Client];
     @Query(sort: \Project.name) private var projects: [Project];
     @Query(sort: \Invoice.issueDate, order: .reverse) private var invoices: [Invoice];
+    @Query(sort: \TaskFavorite.createdAt, order: .reverse) private var favoriteTasks: [TaskFavorite];
     
     @State private var isConfirmingReset: Bool = false;
+    
+    /// The saved task favourites, sorted by name.
+    private var favorites: [TaskFavorite] {
+        return TaskFavorites.sorted(favoriteTasks);
+    }
     
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 detailsSection(profile: appState.profile)
                 manageTagsSection
+                manageFavoritesSection
                 storageSection
                 resetSection
                 aboutSection
@@ -193,12 +201,94 @@ struct SettingsScreenView: View {
         return allTags.filter { appState.tags.isHidden($0.name) };
     }
     
+    // MARK: - Manage favorites
+    
+    private var manageFavoritesSection: some View {
+        GroupBox {
+            VStack(alignment: .leading, spacing: 10) {
+                if favorites.isEmpty {
+                    Text("No favorites yet")
+                        .font(.callout)
+                        .foregroundStyle(.secondary);
+                    
+                    Text("Save a task from the Timer to start it again in one click.")
+                        .font(.caption)
+                        .foregroundStyle(.tertiary);
+                } else {
+                    ForEach(favorites) { favorite in
+                        favoriteRow(favorite);
+                    }
+                }
+                
+                Text("A favourite keeps the task name, client, project and billable flag. Tags are not saved.")
+                    .font(.caption)
+                    .foregroundStyle(.tertiary)
+                    .fixedSize(horizontal: false, vertical: true);
+            }
+            .padding(6)
+            .frame(maxWidth: .infinity, alignment: .leading);
+        } label: {
+            Label("Manage Favorites", systemImage: "star");
+        }
+    }
+    
+    /// One saved task: its name, the project and client it belongs to, and its flags.
+    private func favoriteRow(_ favorite: TaskFavorite) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            TextField("Task name", text: Binding(
+                get: { favorite.name; },
+                set: { newValue in
+                    favorite.name = newValue;
+                    try? modelContext.save();
+                }
+            ))
+            .textFieldStyle(.roundedBorder)
+            .frame(maxWidth: 260);
+            
+            VStack(alignment: .leading, spacing: 2) {
+                Text(favoriteCaption(for: favorite))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1);
+                
+                Toggle("Billable", isOn: Binding(
+                    get: { favorite.isBillable; },
+                    set: { newValue in
+                        favorite.isBillable = newValue;
+                        try? modelContext.save();
+                    }
+                ))
+                .toggleStyle(.checkbox)
+                .font(.caption);
+            }
+            
+            Spacer();
+            
+            Button("Delete") {
+                modelContext.delete(favorite);
+                try? modelContext.save();
+            }
+            .buttonStyle(.link);
+        }
+    }
+    
+    /// The project and the client the favourite is tracked against.
+    private func favoriteCaption(for favorite: TaskFavorite) -> String {
+        guard let project = favorite.resolvedProject(in: projects) else {
+            return "No project";
+        }
+        guard let client = favorite.resolvedClient(in: projects, clients: clients) else {
+            return project.name;
+        }
+        return "\(project.name) · \(client.name)";
+    }
+    
     // MARK: - Reset
     
     private var resetSection: some View {
         GroupBox {
             VStack(alignment: .leading, spacing: 10) {
-                Text("Delete every client, project, time entry and invoice and start again with an empty database. The database file stays where it is.")
+                Text("Delete every client, project, time entry, invoice and favorite and start again with an empty database. The database file stays where it is.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true);
@@ -218,7 +308,7 @@ struct SettingsScreenView: View {
     }
     
     private var isDatabaseEmpty: Bool {
-        return entries.isEmpty && clients.isEmpty && projects.isEmpty && invoices.isEmpty;
+        return entries.isEmpty && clients.isEmpty && projects.isEmpty && invoices.isEmpty && favorites.isEmpty;
     }
     
     private var resetSummary: String {
@@ -234,6 +324,9 @@ struct SettingsScreenView: View {
         }
         if !invoices.isEmpty {
             summary.append("\(invoices.count) invoice\(invoices.count == 1 ? "" : "s")");
+        }
+        if !favorites.isEmpty {
+            summary.append("\(favorites.count) favorite\(favorites.count == 1 ? "" : "s")");
         }
         return summary.isEmpty ? "Everything has been deleted." : "This permanently deletes \(summary.joined(separator: ", ")). This cannot be undone.";
     }

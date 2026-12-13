@@ -10,12 +10,18 @@ struct EntryEditorView: View {
     @Environment(AppState.self) private var appState;
     
     @Query(sort: \TimeEntry.startTime, order: .reverse) private var allEntries: [TimeEntry];
+    @Query(sort: \TaskFavorite.createdAt, order: .reverse) private var favoriteTasks: [TaskFavorite];
     
     private var tagCorpus: [TagSuggestion] {
         return appState.tags.filter(TagHelper.allTags(in: allEntries));
     }
     
     @Query(sort: \Client.name) private var clients: [Client];
+    
+    /// The saved task favourites, sorted by name.
+    private var favorites: [TaskFavorite] {
+        return TaskFavorites.sorted(favoriteTasks);
+    }
     
     private var availableProjects: [Project] {
         let active = projects.filter { !$0.isArchived };
@@ -45,8 +51,32 @@ struct EntryEditorView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     labelled("Description") {
-                        TextField("What did you work on?", text: $vm.description)
-                            .textFieldStyle(.roundedBorder);
+                        HStack(spacing: 8) {
+                            TextField("What did you work on?", text: $vm.description)
+                                .textFieldStyle(.roundedBorder);
+                            
+                            if !vm.isEditing {
+                                Menu {
+                                    if favorites.isEmpty {
+                                        Text("No favorites yet");
+                                    } else {
+                                        ForEach(favorites) { favorite in
+                                            Button {
+                                                apply(favorite);
+                                            } label: {
+                                                Label(favorite.name, systemImage: "star.fill");
+                                            };
+                                        }
+                                    }
+                                } label: {
+                                    Label("Favorites", systemImage: "star");
+                                }
+                                .menuStyle(.borderlessButton)
+                                .fixedSize()
+                                .disabled(favorites.isEmpty)
+                                .help("Fill the form with a saved favorite");
+                            }
+                        }
                     }
                     
                     HStack(alignment: .top, spacing: 12) {
@@ -197,6 +227,17 @@ struct EntryEditorView: View {
         let now = Date();
         vm.endTime = now;
         vm.startTime = now.addingTimeInterval(-Double(minutes) * 60);
+    }
+    
+    /// Fills the form with a favourite.
+    ///
+    /// The times and the tags are left as they are — a favourite does not carry tags.
+    private func apply(_ favorite: TaskFavorite) {
+        let project = favorite.resolvedProject(in: projects);
+        vm.description = favorite.name;
+        vm.isBillable = favorite.isBillable;
+        vm.clientId = favorite.resolvedClient(in: projects, clients: clients)?.id;
+        vm.projectId = project?.id;
     }
     
     private func save() {
