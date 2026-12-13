@@ -2,6 +2,9 @@ import SwiftUI;
 
 /// A token field for tags: typed or picked tags become chips, and previously used
 /// tags are offered as you type.
+///
+/// The field fills the width it is offered, so it can sit in a row next to other
+/// controls; the chips themselves stay left aligned.
 struct TagInputView: View {
     @Binding var tags: [String];
     /// Every tag in use, used for the suggestions.
@@ -51,6 +54,7 @@ struct TagInputView: View {
             }
             .padding(.horizontal, 6)
             .padding(.vertical, 4)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .background(Color.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 6));
             
             if isFieldFocused, !matching.isEmpty {
