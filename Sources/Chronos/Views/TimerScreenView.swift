@@ -31,14 +31,19 @@ struct TimerScreenView: View {
             
             VStack(spacing: 0) {
                 header;
-                EntryListView(
-                    entries: todaysEntries,
-                    projects: projects,
-                    selection: selection,
-                    onResume: resume,
-                    onEdit: openEditor,
-                    onDuplicate: duplicate
-                );
+                
+                if todaysEntries.isEmpty {
+                    emptyState;
+                } else {
+                    EntryListView(
+                        entries: todaysEntries,
+                        projects: projects,
+                        selection: selection,
+                        onResume: resume,
+                        onEdit: openEditor,
+                        onDuplicate: duplicate
+                    );
+                }
             }
         }
         .sheet(isPresented: $isPresentingEditor) {
@@ -84,6 +89,17 @@ struct TimerScreenView: View {
     
     private var totalSeconds: Int {
         return todaysEntries.reduce(0) { $0 + $1.duration(asOf: Date()) };
+    }
+    
+    // MARK: - Empty state
+    
+    /// Shown instead of the list when nothing has been tracked today.
+    private var emptyState: some View {
+        Text("No time tracked today.")
+            .font(.callout)
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity)
+            .padding(.top, 12);
     }
     
     // MARK: - Actions
