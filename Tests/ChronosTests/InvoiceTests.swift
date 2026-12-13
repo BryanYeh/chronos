@@ -137,6 +137,32 @@ final class InvoiceTests: XCTestCase {
         XCTAssertEqual(content.total, 50, accuracy: 0.001);
     }
     
+    // MARK: - Sender
+    
+    func testSenderBlockPutsTheCityOnItsOwnLine() {
+        let sender = InvoiceContent.Sender(
+            name: "Jordan Ellis",
+            company: "Ellis Design Studio",
+            address: "42 Kingsway",
+            city: "San Francisco",
+            state: "CA",
+            zip: "95014"
+        );
+        
+        XCTAssertEqual(sender.lines, ["Jordan Ellis", "Ellis Design Studio", "42 Kingsway", "San Francisco, CA 95014"]);
+    }
+    
+    func testSenderBlockKeepsTheAddressOnOneLineWithoutACity() {
+        let sender = InvoiceContent.Sender(
+            name: "Jordan Ellis",
+            address: "42 Kingsway",
+            state: "CA",
+            zip: "95014"
+        );
+        
+        XCTAssertEqual(sender.lines, ["Jordan Ellis", "42 Kingsway, CA 95014"]);
+    }
+    
     // MARK: - PDF export
     
     @MainActor

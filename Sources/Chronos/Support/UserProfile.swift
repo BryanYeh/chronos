@@ -15,11 +15,12 @@ final class UserProfile {
         var lastName: String = "";
         var company: String = "";
         var address: String = "";
+        var city: String = "";
         var state: String = "";
         var zip: String = "";
         
         var isEmpty: Bool {
-            return firstName.isEmpty && lastName.isEmpty && company.isEmpty && address.isEmpty && state.isEmpty && zip.isEmpty;
+            return firstName.isEmpty && lastName.isEmpty && company.isEmpty && address.isEmpty && city.isEmpty && state.isEmpty && zip.isEmpty;
         }
     }
     
@@ -27,6 +28,7 @@ final class UserProfile {
     var lastName: String = "";
     var company: String = "";
     var address: String = "";
+    var city: String = "";
     var state: String = "";
     var zip: String = "";
     
@@ -40,6 +42,7 @@ final class UserProfile {
             lastName: defaults.string(forKey: Keys.lastName) ?? "",
             company: defaults.string(forKey: Keys.company) ?? "",
             address: defaults.string(forKey: Keys.address) ?? "",
+            city: defaults.string(forKey: Keys.city) ?? "",
             state: defaults.string(forKey: Keys.state) ?? "",
             zip: defaults.string(forKey: Keys.zip) ?? ""
         );
@@ -64,11 +67,16 @@ final class UserProfile {
             .joined(separator: " ");
     }
     
+    /// The city, state and ZIP on one line — the street address has its own line,
+    /// exactly like the address of a client.
     var locality: String {
-        return [saved.address, saved.state, saved.zip]
+        let cityAndState = [saved.city, saved.state]
             .map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { !$0.isEmpty }
             .joined(separator: ", ");
+        return [cityAndState, saved.zip.trimmingCharacters(in: .whitespaces)]
+            .filter { !$0.isEmpty }
+            .joined(separator: " ");
     }
     
     /// The details as they appear on an invoice.
@@ -77,6 +85,7 @@ final class UserProfile {
             name: fullName,
             company: saved.company.trimmingCharacters(in: .whitespaces),
             address: saved.address.trimmingCharacters(in: .whitespaces),
+            city: saved.city.trimmingCharacters(in: .whitespaces),
             state: saved.state.trimmingCharacters(in: .whitespaces),
             zip: saved.zip.trimmingCharacters(in: .whitespaces)
         );
@@ -89,6 +98,7 @@ final class UserProfile {
         defaults.set(saved.lastName, forKey: Keys.lastName);
         defaults.set(saved.company, forKey: Keys.company);
         defaults.set(saved.address, forKey: Keys.address);
+        defaults.set(saved.city, forKey: Keys.city);
         defaults.set(saved.state, forKey: Keys.state);
         defaults.set(saved.zip, forKey: Keys.zip);
     }
@@ -104,6 +114,7 @@ final class UserProfile {
             lastName: lastName,
             company: company,
             address: address,
+            city: city,
             state: state,
             zip: zip
         );
@@ -114,6 +125,7 @@ final class UserProfile {
         lastName = details.lastName;
         company = details.company;
         address = details.address;
+        city = details.city;
         state = details.state;
         zip = details.zip;
     }
@@ -123,6 +135,7 @@ final class UserProfile {
         static let lastName = "profileLastName";
         static let company = "profileCompany";
         static let address = "profileAddress";
+        static let city = "profileCity";
         static let state = "profileState";
         static let zip = "profileZip";
     }

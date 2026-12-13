@@ -9,10 +9,15 @@ struct InvoiceContent {
         var name: String = "";
         var company: String = "";
         var address: String = "";
+        var city: String = "";
         var state: String = "";
         var zip: String = "";
         
         /// The sender block, one string per line.
+        ///
+        /// The street address gets a line of its own and the city, state and ZIP
+        /// share the line below it, like the address of a client. Without a city
+        /// the whole address stays on a single line.
         var lines: [String] {
             var result: [String] = [];
             if !name.isEmpty {
@@ -21,9 +26,30 @@ struct InvoiceContent {
             if !company.isEmpty {
                 result.append(company);
             }
-            let locality = [address, state, zip].filter { !$0.isEmpty }.joined(separator: ", ");
-            if !locality.isEmpty {
-                result.append(locality);
+            
+            let street = address.trimmingCharacters(in: .whitespaces);
+            let trimmedCity = city.trimmingCharacters(in: .whitespaces);
+            let cityAndState = [trimmedCity, state.trimmingCharacters(in: .whitespaces)]
+                .filter { !$0.isEmpty }
+                .joined(separator: ", ");
+            let locality = [cityAndState, zip.trimmingCharacters(in: .whitespaces)]
+                .filter { !$0.isEmpty }
+                .joined(separator: " ");
+            
+            if trimmedCity.isEmpty {
+                let singleLine = [street, locality]
+                    .filter { !$0.isEmpty }
+                    .joined(separator: ", ");
+                if !singleLine.isEmpty {
+                    result.append(singleLine);
+                }
+            } else {
+                if !street.isEmpty {
+                    result.append(street);
+                }
+                if !locality.isEmpty {
+                    result.append(locality);
+                }
             }
             return result;
         }
