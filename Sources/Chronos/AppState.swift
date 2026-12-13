@@ -61,6 +61,7 @@ final class AppState {
             Project.self,
             TimeEntry.self,
             Invoice.self,
+            TaskFavorite.self,
             configurations: configuration
         );
     }
@@ -134,6 +135,7 @@ final class AppState {
         do {
             try context.delete(model: Invoice.self);
             try context.delete(model: TimeEntry.self);
+            try context.delete(model: TaskFavorite.self);
             try context.delete(model: Project.self);
             try context.delete(model: Client.self);
             try context.save();

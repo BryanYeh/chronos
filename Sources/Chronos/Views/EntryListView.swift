@@ -12,6 +12,7 @@ struct EntryListView: View {
     let onResume: (TimeEntry) -> Void;
     let onEdit: (TimeEntry) -> Void;
     let onDuplicate: (TimeEntry) -> Void;
+    let onAddToFavorites: (TimeEntry) -> Void;
     
     var body: some View {
         List {
@@ -32,6 +33,9 @@ struct EntryListView: View {
                     },
                     onDuplicate: {
                         onDuplicate(entry);
+                    },
+                    onAddToFavorites: {
+                        onAddToFavorites(entry);
                     },
                     onDelete: {
                         selection.requestDeletion(of: [entry]);

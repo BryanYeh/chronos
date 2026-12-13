@@ -7,6 +7,7 @@ struct TimerPanel: View {
     @Query(sort: \Project.name) private var projects: [Project];
     @Query(sort: \Client.name) private var clients: [Client];
     @Query(sort: \TimeEntry.startTime, order: .reverse) private var allEntries: [TimeEntry];
+    @Query(sort: \TaskFavorite.createdAt, order: .reverse) private var favoriteTasks: [TaskFavorite];
     
     @State private var description: String = "";
     @State private var selectedClientId: UUID?;
@@ -59,6 +60,21 @@ struct TimerPanel: View {
             return 0;
         }
         return projects.first(where: { $0.id == projectId })?.hourlyRate ?? 0;
+    }
+    
+    /// The saved task favourites, sorted by name.
+    private var favorites: [TaskFavorite] {
+        return TaskFavorites.sorted(favoriteTasks);
+    }
+    
+    /// The description without the surrounding whitespace.
+    private var trimmedDescription: String {
+        return description.trimmingCharacters(in: .whitespacesAndNewlines);
+    }
+    
+    /// `true` when the task in the form is already saved as a favourite.
+    private var isCurrentFormFavorite: Bool {
+        return TaskFavorites.matching(name: description, projectId: selectedProjectId, in: favorites) != nil;
     }
     
     var body: some View {
@@ -118,9 +134,21 @@ struct TimerPanel: View {
     
     private var formFields: some View {
         VStack(spacing: 10) {
-                TextField("What are you working on?", text: $description)
-                    .textFieldStyle(.roundedBorder)
-                    .disabled(timer.isRunning);
+                HStack(spacing: 8) {
+                    TextField("What are you working on?", text: $description)
+                        .textFieldStyle(.roundedBorder)
+                        .disabled(timer.isRunning);
+                    
+                    Button {
+                        toggleTaskFavorite();
+                    } label: {
+                        Image(systemName: isCurrentFormFavorite ? "star.fill" : "star");
+                    }
+                    .buttonStyle(.borderless)
+                    .fixedSize()
+                    .disabled(timer.isRunning || trimmedDescription.isEmpty)
+                    .help(isCurrentFormFavorite ? "Remove this task from favorites" : "Save this task as a favorite");
+                }
             
             HStack(spacing: 10) {
                 Picker("Client", selection: $selectedClientId) {
@@ -153,14 +181,14 @@ struct TimerPanel: View {
                 .disabled(timer.isRunning);
                 
                 Button {
-                    toggleFavorite();
+                    toggleProjectFavorite();
                 } label: {
                     Image(systemName: selectedProject?.isFavorite == true ? "star.fill" : "star");
                 }
                 .buttonStyle(.borderless)
                 .fixedSize()
                 .disabled(selectedProject == nil)
-                .help(selectedProject?.isFavorite == true ? "Remove from favorites" : "Add to favorites");
+                .help(selectedProject?.isFavorite == true ? "Remove the project from favorites" : "Add the project to favorites");
                 
                 TagInputView(tags: $tags, corpus: tagCorpus)
                     .frame(maxWidth: .infinity)
@@ -190,7 +218,7 @@ struct TimerPanel: View {
     // MARK: - Actions
     
     /// Adds the picked project to the favourites, or takes it out again.
-    private func toggleFavorite() {
+    private func toggleProjectFavorite() {
         guard let project = selectedProject else {
             return;
         }
@@ -198,24 +226,83 @@ struct TimerPanel: View {
         try? modelContext.save();
     }
     
+    /// Saves the task in the form as a favourite, or takes it out again.
+    private func toggleTaskFavorite() {
+        // The store is checked as well, so a favourite that was just saved is never
+        // saved twice.
+        let existing = TaskFavorites.stored(name: description, projectId: selectedProjectId, in: favorites, context: modelContext);
+        if existing != nil {
+            TaskFavorites.remove(name: description, projectId: selectedProjectId, in: favorites, context: modelContext);
+        } else {
+            TaskFavorites.save(
+                name: description,
+                clientId: selectedProject?.clientId ?? selectedClientId,
+                projectId: selectedProjectId,
+                isBillable: isBillable,
+                in: favorites,
+                context: modelContext
+            );
+        }
+    }
+    
+    /// Fills the form with a favourite and starts tracking it.
+    ///
+    /// The tags are left alone — a favourite does not carry tags.
+    private func apply(_ favorite: TaskFavorite) {
+        let project = favorite.resolvedProject(in: projects);
+        let client = favorite.resolvedClient(in: projects, clients: clients);
+        
+        description = favorite.name;
+        isBillable = favorite.isBillable;
+        // The client is set first — picking a project switches to the client that owns it.
+        selectedClientId = client?.id;
+        selectedProjectId = project?.id;
+        
+        // Without a live project the timer cannot start; the form keeps the warning.
+        guard !timer.isRunning, let project = project else { return; }
+        timer.start(description: description, projectId: project.id, tagNames: tags, isBillable: isBillable);
+    }
+    
     private var controls: some View {
         HStack(spacing: 12) {
             VStack(spacing: 6) {
-                Button {
-                    timer.toggle(
-                        description: description,
-                        projectId: selectedProjectId,
-                        tagNames: tags,
-                        isBillable: isBillable
-                    );
-                } label: {
-                    Label(timer.isRunning ? "Stop" : "Start", systemImage: timer.isRunning ? "stop.fill" : "play.fill")
-                        .frame(maxWidth: .infinity);
+                HStack(spacing: 12) {
+                    Menu {
+                        if favorites.isEmpty {
+                            Text("No favorites yet");
+                        } else {
+                            ForEach(favorites) { favorite in
+                                Button {
+                                    apply(favorite);
+                                } label: {
+                                    Label(favorite.name, systemImage: "star.fill");
+                                };
+                            }
+                        }
+                    } label: {
+                        Label("Favorites", systemImage: "star");
+                    }
+                    .menuStyle(.borderlessButton)
+                    .fixedSize()
+                    .disabled(timer.isRunning || favorites.isEmpty)
+                    .help("Start a saved favorite");
+                    
+                    Button {
+                        timer.toggle(
+                            description: description,
+                            projectId: selectedProjectId,
+                            tagNames: tags,
+                            isBillable: isBillable
+                        );
+                    } label: {
+                        Label(timer.isRunning ? "Stop" : "Start", systemImage: timer.isRunning ? "stop.fill" : "play.fill")
+                            .frame(maxWidth: .infinity);
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
+                    .keyboardShortcut(.space, modifiers: .command)
+                    .disabled(showsProjectWarning);
                 }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-                .keyboardShortcut(.space, modifiers: .command)
-                .disabled(showsProjectWarning);
                 
                 if showsProjectWarning {
                     Text("Choose a project to start tracking.")

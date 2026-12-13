@@ -41,12 +41,15 @@ access of any kind.
   client that owns it
 - Favorite projects are listed first in the project picker, and a star next to the
   picker favorites the project that is selected
+- Task favourites save the task name, client, project and billable flag, and start
+  again in one click
 
 **Time entries**
 - Manual entry for past work, with start/end times, duration presets and a notes field
 - Full ledger grouped by day, searchable by description, project and tag
 - Select entries — or a whole day — to delete them in bulk
 - Per-entry actions: resume as a new running entry, edit, duplicate, delete
+- Past entries can be added to the favourites
 
 **Clients, projects and tags**
 - Clients carry a default hourly rate and a full postal address
@@ -71,7 +74,7 @@ access of any kind.
 **Settings**
 - Your own details (name, company, full postal address) which appear on the invoices you issue
 - Database location, with migration to another folder and the ability to move it back
-- Manage tags, and reset the database to start clean
+- Manage tags and task favourites, and reset the database to start clean
 
 ## Requirements
 
@@ -131,7 +134,7 @@ its files can be relocated.
 
 ```
 Sources/Chronos/
-  Models/          Client, Project, TimeEntry, Invoice
+  Models/          Client, Project, TimeEntry, Invoice, TaskFavorite
   Services/        StorageManager, MenuBarController, AppDelegate
   ViewModels/      Timer, reports, invoice builder, editors
   Views/           Timer, reports, entries, invoices, clients, projects, settings

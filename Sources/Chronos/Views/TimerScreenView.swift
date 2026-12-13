@@ -10,6 +10,7 @@ struct TimerScreenView: View {
     @Environment(\.modelContext) private var modelContext;
     @Query(sort: \TimeEntry.startTime, order: .reverse) private var entries: [TimeEntry];
     @Query(sort: \Project.name) private var projects: [Project];
+    @Query(sort: \TaskFavorite.createdAt, order: .reverse) private var favoriteTasks: [TaskFavorite];
     
     @State private var editor: EntryEditorViewModel = EntryEditorViewModel();
     @State private var isPresentingEditor: Bool = false;
@@ -22,6 +23,11 @@ struct TimerScreenView: View {
     
     private var selectedEntries: [TimeEntry] {
         return todaysEntries.filter { selection.isSelected($0) };
+    }
+    
+    /// The saved task favourites, sorted by name.
+    private var favorites: [TaskFavorite] {
+        return TaskFavorites.sorted(favoriteTasks);
     }
     
     var body: some View {
@@ -41,7 +47,8 @@ struct TimerScreenView: View {
                         selection: selection,
                         onResume: resume,
                         onEdit: openEditor,
-                        onDuplicate: duplicate
+                        onDuplicate: duplicate,
+                        onAddToFavorites: addToFavorites
                     );
                 }
             }
@@ -138,5 +145,20 @@ struct TimerScreenView: View {
         } else {
             appState.timer.startCopy(of: entry);
         }
+    }
+    
+    /// Saves the entry as a favourite, so it can be started again in one click.
+    ///
+    /// A task that is already a favourite is refreshed instead of duplicated.
+    private func addToFavorites(_ entry: TimeEntry) {
+        let project = project(for: entry);
+        TaskFavorites.save(
+            name: entry.taskDescription,
+            clientId: project?.clientId,
+            projectId: entry.projectId,
+            isBillable: entry.isBillable,
+            in: favorites,
+            context: modelContext
+        );
     }
 }

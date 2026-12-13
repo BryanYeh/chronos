@@ -122,6 +122,7 @@ struct EntryRow: View {
     let onResume: () -> Void;
     let onEdit: () -> Void;
     let onDuplicate: () -> Void;
+    let onAddToFavorites: () -> Void;
     let onDelete: () -> Void;
     var onTagClick: ((String) -> Void)? = nil;
     
@@ -153,6 +154,7 @@ struct EntryRow: View {
             Menu {
                 Button("Edit Entry", action: onEdit);
                 Button("Duplicate", action: onDuplicate);
+                Button("Add to Favorites", action: onAddToFavorites);
                 Divider();
                 Button("Delete Entry", role: .destructive, action: onDelete);
             } label: {
