@@ -141,23 +141,37 @@ struct TimerPanel: View {
         }
     }
     
+    /// `true` when the timer cannot start because no project is picked.
+    private var showsProjectWarning: Bool {
+        return !timer.isRunning && selectedProjectId == nil;
+    }
+    
     private var controls: some View {
         HStack(spacing: 12) {
-            Button {
-                timer.toggle(
-                    description: description,
-                    projectId: selectedProjectId,
-                    tagNames: tags,
-                    isBillable: isBillable
-                );
-            } label: {
-                Label(timer.isRunning ? "Stop" : "Start", systemImage: timer.isRunning ? "stop.fill" : "play.fill")
-                    .frame(maxWidth: .infinity);
+            VStack(spacing: 6) {
+                Button {
+                    timer.toggle(
+                        description: description,
+                        projectId: selectedProjectId,
+                        tagNames: tags,
+                        isBillable: isBillable
+                    );
+                } label: {
+                    Label(timer.isRunning ? "Stop" : "Start", systemImage: timer.isRunning ? "stop.fill" : "play.fill")
+                        .frame(maxWidth: .infinity);
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .keyboardShortcut(.space, modifiers: .command)
+                .disabled(showsProjectWarning);
+                
+                if showsProjectWarning {
+                    Text("Choose a project to start tracking.")
+                        .font(.caption)
+                        .foregroundStyle(.orange);
+                }
             }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
-            .keyboardShortcut(.space, modifiers: .command)
-            .disabled(!timer.isRunning && selectedProjectId == nil);
+            .frame(maxWidth: .infinity);
             
             Button {
                 timer.continueLastEntry();
@@ -171,14 +185,6 @@ struct TimerPanel: View {
             .buttonStyle(.bordered)
             .controlSize(.large)
             .disabled(timer.isRunning || timer.lastStoppedEntry == nil);
-        }
-        .overlay(alignment: .top) {
-            if !timer.isRunning && selectedProjectId == nil {
-                Text("Choose a project to start tracking.")
-                    .font(.caption)
-                    .foregroundStyle(.orange)
-                    .offset(y: -14);
-            }
         }
     }
     
